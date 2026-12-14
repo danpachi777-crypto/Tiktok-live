@@ -78,6 +78,20 @@ test('local rehearsal HTTP interface', { timeout: 20000 }, async t => {
     }
   })
 
+  await t.test('all preview clips and effect code are served', async () => {
+    const page = await (await request('/')).text()
+    assert.match(page, /src="\/idle\.mp4"/)
+    assert.match(page, /canvas id="fx"/)
+    assert.equal((await request('/gift-fx.js')).status, 200)
+    for (const clip of ['idle', 'glance', 'smile', 'wave', 'surprise']) {
+      const r = await request('/' + clip + '.mp4', { headers: { range: 'bytes=0-23' } })
+      assert.equal(r.status, 206, clip)
+      assert.equal(r.headers.get('content-type'), 'video/mp4')
+      const bytes = Buffer.from(await r.arrayBuffer())
+      assert.equal(bytes.subarray(4,8).toString(), 'ftyp')
+    }
+  })
+
   await t.test('video ranges return exact local bytes', async () => {
     const video = readFileSync(new URL('videos/ai-water-reaction.mp4', import.meta.url))
     const read = range => request('/reaction.mp4', { headers: { range } })

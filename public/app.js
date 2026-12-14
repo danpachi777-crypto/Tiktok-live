@@ -1,9 +1,10 @@
+import {drawGift} from '/gift-fx.js'
 const $=id=>document.getElementById(id)
 const v=$('video')
 const token=location.hash.slice(1)||sessionStorage.getItem('link')||''
 if(token){sessionStorage.setItem('link',token);history.replaceState(null,'','/')}
 const auth=token?{Authorization:'Bearer '+token}:{}
-let state,activeId=null,audio=false,notif,closing=false,seq=0,latest=0,sessionTime=null
+let state,audio=false,notif,closing=false,seq=0,latest=0,sessionTime=null
 function toast(message) {
   clearTimeout(notif)
   $('toast').textContent=message
@@ -20,7 +21,7 @@ async function api(data){
   if(!res.ok)throw Error(result.error||'操作できませんでした')
   if(result.settings&&order>latest){
     latest=order
-    if(sessionTime&&result.now<sessionTime-3000)activeId=null
+    if(sessionTime&&result.now<sessionTime-3000)playingKey="reset"
     sessionTime=result.now
     render(result)
   }
@@ -30,11 +31,104 @@ async function act(op,payload={}){
   try{return await api({op,...payload})}
   catch(err){toast(err.message);return null}
 }
-function stopPlayback(){
-  v.pause()
-  if(v.readyState&&v.currentTime>.05)v.currentTime=.01
-  window.speechSynthesis?.cancel()
+const effects=$('fx'), preview=v.parentElement
+const footage={
+  water:['reaction',10], egg:['surprise',105/24], bucket:['wave',106/24], pie:['smile',106/24],
+  comment:['smile',106/24],
 }
+let playingKey='off', clip='idle', frame=0, cut=0, generation=0
+function stopPlayback(){
+  generation++
+  cancelAnimationFrame(frame)
+  clearTimeout(cut)
+  drawGift(effects,null,0)
+  window.speechSynthesis?.cancel()
+  v.pause()
+  v.loop=false
+  v.muted=true
+  $('resume').hidden=true
+  playingKey='off'
+}
+async function runVideo(){
+  const request=generation
+  try{await v.play()}catch{
+    if(request!==generation)return
+    v.muted=true
+    try{await v.play()}catch{
+      if(request===generation)$('resume').hidden=false
+    }
+  }
+}
+function switchVideo(name,offset=0,rate=1,loop=false){
+  generation++
+  $('resume').hidden=true
+  v.muted=name!=='reaction'||!audio
+  v.loop=loop
+  if(clip!==name){
+    clip=name
+    v.src='/'+name+'.mp4'
+  }
+  v.defaultPlaybackRate=v.playbackRate=rate
+  v.currentTime=Math.max(0,offset)
+  void runVideo()
+}
+function play(s){
+  const e=s.current
+  const key=!s.running?'off':e?'event-'+e.id:'idle'
+  if(key===playingKey)return
+  const last=clip
+  stopPlayback()
+  playingKey=key
+  if(!s.running){
+    if(clip!=='idle'){clip='idle';v.src='/idle.mp4'}
+    v.currentTime=0
+    return
+  }
+  if(!e){
+    // The three short takes meet at the same final pose, facing the phone.
+    switchVideo(last==='reaction'||last==='idle'?'idle':'glance',0,1,true)
+    return
+  }
+  const [name,length]=footage[e.gift||'comment']
+  const effect=Boolean(e.gift&&e.gift!=='water')
+  const delay=effect ? 0.43 : 0
+  const start=performance.now()-Math.max(0,s.now-e.startedAt)
+  const elapsed=()=>Math.max(0,(performance.now()-start)/1000)
+  const rate=e.gift==='water'?1:Math.min(1.16,Math.max(.78,length/(e.duration/1000-delay)))
+  function show(){
+    if(playingKey!==key)return
+    const t=(elapsed()-delay)*rate
+    if(t>=length)switchVideo('glance',t-length,1,true)
+    else switchVideo(name,t,rate)
+    if(effect)read(e)
+  }
+  if(effect){
+    function animate(){
+      const t=elapsed()
+      drawGift(effects,e.gift,t*1000/e.duration)
+      if(t<4&&playingKey===key)frame=requestAnimationFrame(animate)
+    }
+    animate()
+  }
+  if(elapsed()<delay){
+    if(!['idle','glance'].includes(clip))switchVideo('idle',0,1,true)
+    else void runVideo()
+    cut=setTimeout(show,Math.max(0,delay-elapsed())*1000)
+  }else show()
+  if(!effect)read(e)
+}
+v.onended=()=>{
+  if(state?.running&&playingKey!=='off'&&!v.loop&&clip!=='reaction')switchVideo('glance',0,1,true)
+}
+v.onplaying=()=>{$('resume').hidden=true}
+v.onerror=()=>{if(state?.running)$('resume').hidden=false}
+$('resume').onclick=()=>{
+  v.load()
+  void runVideo()
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&state?.running&&v.paused&&!v.ended)void runVideo()
+})
 function read(e){
   if(!audio||!e||e.gift==='water')return
   const speech=window.speechSynthesis
@@ -45,15 +139,6 @@ function read(e){
   utterance.voice=voices.find(voice=>/Kyoko|Samantha/i.test(voice.name))||voices[0]
   utterance.lang=utterance.voice.lang
   speech.speak(utterance)
-}
-function play(e,now){
-  stopPlayback()
-  activeId=e?.id??null
-  if(!e)return
-  if(e.gift!=='water'){read(e);return}
-  v.muted=!audio
-  v.currentTime=Math.max(0,(now-e.startedAt)/1000)
-  v.play().catch(()=>{v.muted=true;v.play().catch(()=>toast('映像をタップして再生してください'))})
 }
 function log(){
   const entries=$('entries')
@@ -70,7 +155,7 @@ function render(s){
   state=s
   const e=s.current
   document.body.classList.toggle('running',s.running)
-  $('mode').textContent=!s.running?'停止中':e?.gift==='water'?'映像再生中':e?'反応中':s.pending?'返答を作成中':'待機中'
+  $('mode').textContent=!s.running?'停止中':e?.gift?'ギフト再生中':e?'返答中':s.pending?'返答を作成中':'待機中'
   $('model').textContent=!s.settings.localAI||s.ai==='unavailable'?'定型応答':s.ai==='ready'?'Mac内のAI':'AIを準備中'
   $('toggle').disabled=false
   $('toggle').querySelector('span').textContent=s.running?'テスト終了':'テスト開始'
@@ -84,14 +169,15 @@ function render(s){
     $('answer').textContent=e.reply
   }else if(s.running){
     const past=s.history[0]
-    $('cue').textContent=s.pending?'返答を作成中…':'待機の演技案　·　'+s.idle
-    $('answer').textContent=past?'前の反応　'+past.reply:'コメントかギフトを送ってみてください。待機中は旧試作の静止画です。'
+    $('cue').textContent=s.pending?'返答を作成中…':'待機映像を再生中'
+    $('answer').textContent=past?'前の反応　'+past.reply:'コメントかギフトを送ると、反応の映像に切り替わります。'
   }else{
     $('cue').textContent='リハーサルの準備ができました'
     $('answer').textContent='「テスト開始」を押すと、ここで返答を確認できます。'
   }
   $('elapsed').style.width=(e?Math.min(100,100*(s.now-e.startedAt)/e.duration):0)+'%'
-  if((e?.id??null)!==activeId)play(e,s.now)
+  play(s)
+  $('clipNote').textContent=!s.running?'過去の映像を使った動作テスト':e?.gift==='water'?'旧試作・水鉄砲 第4版':e?.gift?'旧映像 ＋ テスト用の画面効果':e?'表情の映像・口の同期なし':'待機ループ・旧素材の仮編集'
   if($('log').open&&(e?.id!==previous?.current?.id||s.queue.length!==previous?.queue.length||s.running!==previous?.running||e?.count!==previous?.current?.count))log()
 }
 function requestStart(){
@@ -105,20 +191,20 @@ $('toggle').onclick=async()=>{
   closing=true
   try{
     const stop=state?.running
-    if(stop){stopPlayback();activeId=null}
+    if(stop){window.speechSynthesis?.cancel()}
     if(await act(stop?'stop':'start'))toast(stop?'ローカルテストを終了しました':'ローカルテストを開始しました')
   }finally{closing=false}
 }
 $('mute').onclick=()=>{
   audio=!audio
-  v.muted=!audio
+  v.muted=clip!=='reaction'||!audio
   $('mute').textContent=audio?'音声オン':'音声オフ'
   $('mute').setAttribute('aria-pressed',String(audio))
   if(audio){window.speechSynthesis?.getVoices();read(state?.current)}
   else window.speechSynthesis?.cancel()
 }
-$('full').onclick=()=>v.requestFullscreen?v.requestFullscreen().catch(()=>toast('全画面表示に対応していません')):v.webkitEnterFullscreen?.()
-v.onclick=()=>{if(state?.current?.gift==='water'&&v.paused)play(state.current,state.now)}
+$('full').onclick=()=>preview.requestFullscreen?preview.requestFullscreen().catch(()=>toast('全画面表示に対応していません')):v.webkitEnterFullscreen?.()
+v.onclick=()=>{if(state?.running&&v.paused)void runVideo()}
 $('message').onsubmit=async evt=>{
   evt.preventDefault()
   if(!requestStart())return
@@ -185,7 +271,6 @@ $('url').onclick=()=>$('url').select()
 async function poll(){
   try{await api()}catch{
     stopPlayback()
-    activeId=null
     $('toggle').disabled=true
     document.body.classList.remove('running')
     $('mode').textContent='未接続'

@@ -22,10 +22,15 @@ const assets = new Map([
   ['/', ['public/index.html','text/html; charset=utf-8']],
   ['/style.css',['public/style.css','text/css; charset=utf-8']],
   ['/app.js',['public/app.js','text/javascript; charset=utf-8']],
+  ['/gift-fx.js',['public/gift-fx.js','text/javascript; charset=utf-8']],
+  ...['idle','glance','smile','wave','surprise'].map(name=>['/'+name+'.mp4',['videos/'+name+'.mp4','video/mp4']]),
   ['/reaction.mp4',['videos/ai-water-reaction.mp4','video/mp4']],
 ])
-const video = readFileSync(file('videos/ai-water-reaction.mp4'))
-function media(req,res) {
+const videos = new Map()
+function media(req,res,name) {
+  if(!videos.has(name))videos.set(name,readFileSync(file(name)))
+  const video=videos.get(name)
+  res.setHeader('Cache-Control','private, max-age=600')
   const range=req.headers.range
   res.setHeader('Accept-Ranges','bytes')
   if(!range) {
@@ -127,7 +132,7 @@ async function handle(req,res,key) {
     if(assets.has(path)&&['GET','HEAD'].includes(req.method)){
       const [name,type]=assets.get(path)
       res.setHeader('Content-Type',type)
-      if(path==='/reaction.mp4')return media(req,res)
+      if(type==='video/mp4')return media(req,res,name)
       return res.end(readFileSync(file(name)))
     }
     if(mobile&&req.headers.authorization!=='Bearer '+key)return fail(403,'Macで新しい接続コードを表示してください')
