@@ -1,4 +1,3 @@
-import {drawGift} from '/gift-fx.js'
 const $=id=>document.getElementById(id)
 const v=$('video')
 const token=location.hash.slice(1)||sessionStorage.getItem('link')||''
@@ -31,17 +30,15 @@ async function act(op,payload={}){
   try{return await api({op,...payload})}
   catch(err){toast(err.message);return null}
 }
-const effects=$('fx'), preview=v.parentElement
+const preview=v.parentElement
+const usesClipSound=name=>name==='reaction'||name.startsWith('/gifts/')
 const footage={
   water:['reaction',10], egg:['surprise',105/24], bucket:['wave',106/24], pie:['smile',106/24],
   comment:['smile',106/24],
 }
-let playingKey='off', clip='idle', frame=0, cut=0, generation=0
+let playingKey='off', clip='idle', generation=0
 function stopPlayback(){
   generation++
-  cancelAnimationFrame(frame)
-  clearTimeout(cut)
-  drawGift(effects,null,0)
   window.speechSynthesis?.cancel()
   v.pause()
   v.loop=false
@@ -62,11 +59,11 @@ async function runVideo(){
 function switchVideo(name,offset=0,rate=1,loop=false){
   generation++
   $('resume').hidden=true
-  v.muted=name!=='reaction'||!audio
+  v.muted=!usesClipSound(name)||!audio
   v.loop=loop
   if(clip!==name){
     clip=name
-    v.src='/'+name+'.mp4'
+    v.src=name.startsWith('/gifts/')?name:'/'+name+'.mp4'
   }
   v.defaultPlaybackRate=v.playbackRate=rate
   v.currentTime=Math.max(0,offset)
@@ -86,39 +83,24 @@ function play(s){
   }
   if(!e){
     // The three short takes meet at the same final pose, facing the phone.
-    switchVideo(last==='reaction'||last==='idle'?'idle':'glance',0,1,true)
+    switchVideo(usesClipSound(last)||last==='idle'?'idle':'glance',0,1,true)
+    return
+  }
+  const dedicated=s.giftClips?.[e.gift]
+  const elapsed=Math.max(0,(s.now-e.startedAt)/1000)
+  if(dedicated){
+    // Original timing and audio only. Never paint on the clip or play a second voice.
+    switchVideo(dedicated.url,elapsed)
     return
   }
   const [name,length]=footage[e.gift||'comment']
-  const effect=Boolean(e.gift&&e.gift!=='water')
-  const delay=effect ? 0.43 : 0
-  const start=performance.now()-Math.max(0,s.now-e.startedAt)
-  const elapsed=()=>Math.max(0,(performance.now()-start)/1000)
-  const rate=e.gift==='water'?1:Math.min(1.16,Math.max(.78,length/(e.duration/1000-delay)))
-  function show(){
-    if(playingKey!==key)return
-    const t=(elapsed()-delay)*rate
-    if(t>=length)switchVideo('glance',t-length,1,true)
-    else switchVideo(name,t,rate)
-    if(effect)read(e)
-  }
-  if(effect){
-    function animate(){
-      const t=elapsed()
-      drawGift(effects,e.gift,t*1000/e.duration)
-      if(t<4&&playingKey===key)frame=requestAnimationFrame(animate)
-    }
-    animate()
-  }
-  if(elapsed()<delay){
-    if(!['idle','glance'].includes(clip))switchVideo('idle',0,1,true)
-    else void runVideo()
-    cut=setTimeout(show,Math.max(0,delay-elapsed())*1000)
-  }else show()
-  if(!effect)read(e)
+  const rate=e.gift==='water'?1:Math.min(1.16,Math.max(.78,length/(e.duration/1000)))
+  if(elapsed*rate>=length)switchVideo('glance',0,1,true)
+  else switchVideo(name,elapsed*rate,rate)
+  read(e)
 }
 v.onended=()=>{
-  if(state?.running&&playingKey!=='off'&&!v.loop&&clip!=='reaction')switchVideo('glance',0,1,true)
+  if(state?.running&&playingKey!=='off'&&!v.loop&&!usesClipSound(clip))switchVideo('glance',0,1,true)
 }
 v.onplaying=()=>{$('resume').hidden=true}
 v.onerror=()=>{if(state?.running)$('resume').hidden=false}
@@ -130,7 +112,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&state?.running&&v.paused&&!v.ended)void runVideo()
 })
 function read(e){
-  if(!audio||!e||e.gift==='water')return
+  if(!audio||!e||usesClipSound(clip))return
   const speech=window.speechSynthesis
   const lang=/[ぁ-んァ-ン一-龯]/u.test(e.reply)?'ja':'en'
   const voices=speech?.getVoices().filter(voice=>voice.localService&&voice.lang.startsWith(lang))||[]
@@ -177,7 +159,14 @@ function render(s){
   }
   $('elapsed').style.width=(e?Math.min(100,100*(s.now-e.startedAt)/e.duration):0)+'%'
   play(s)
-  $('clipNote').textContent=!s.running?'過去の映像を使った動作テスト':e?.gift==='water'?'旧試作・水鉄砲 第4版':e?.gift?'旧映像 ＋ テスト用の画面効果':e?'表情の映像・口の同期なし':'待機ループ・旧素材の仮編集'
+  if(!previous || JSON.stringify(previous.giftClips)!==JSON.stringify(s.giftClips)){
+    for(const b of document.querySelectorAll('[data-gift]')){
+      const gift=b.dataset.gift
+      const dedicated=s.giftClips?.[gift]
+      b.querySelector('small').textContent=dedicated?'専用動画':gift==='water'?'旧試作':'仮の動き'
+    }
+  }
+  $('clipNote').textContent=!s.running?'ローカルで動作確認':s.giftClips?.[e?.gift]?e.text+'・専用動画':e?.gift==='water'?'旧試作・水鉄砲 第4版':e?.gift?'仮の動き・専用動画は準備中':e?'表情の映像・口の同期なし':'待機ループ・旧素材の仮編集'
   if($('log').open&&(e?.id!==previous?.current?.id||s.queue.length!==previous?.queue.length||s.running!==previous?.running||e?.count!==previous?.current?.count))log()
 }
 function requestStart(){
@@ -197,7 +186,7 @@ $('toggle').onclick=async()=>{
 }
 $('mute').onclick=()=>{
   audio=!audio
-  v.muted=clip!=='reaction'||!audio
+  v.muted=!usesClipSound(clip)||!audio
   $('mute').textContent=audio?'音声オン':'音声オフ'
   $('mute').setAttribute('aria-pressed',String(audio))
   if(audio){window.speechSynthesis?.getVoices();read(state?.current)}

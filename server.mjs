@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
-import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { execFile } from 'node:child_process'
+import { readFileSync, existsSync, lstatSync, mkdtempSync, rmSync } from 'node:fs'
+import { execFile, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { tmpdir, networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +8,6 @@ import { Rehearsal, cleanComment } from './engine.mjs'
 
 const file = name => fileURLToPath(new URL(name,import.meta.url))
 const port = Number(process.env.PORT || 47831)
-const session = new Rehearsal()
 const work = mkdtempSync(tmpdir()+'/ai-room-')
 const binary = work+'/Reply'
 let ai = process.platform === 'darwin' && existsSync(file('Reply.swift')) && !process.env.NO_LOCAL_MODEL ? 'preparing' : 'unavailable'
@@ -22,15 +21,39 @@ const assets = new Map([
   ['/', ['public/index.html','text/html; charset=utf-8']],
   ['/style.css',['public/style.css','text/css; charset=utf-8']],
   ['/app.js',['public/app.js','text/javascript; charset=utf-8']],
-  ['/gift-fx.js',['public/gift-fx.js','text/javascript; charset=utf-8']],
   ...['idle','glance','smile','wave','surprise'].map(name=>['/'+name+'.mp4',['videos/'+name+'.mp4','video/mp4']]),
   ['/reaction.mp4',['videos/ai-water-reaction.mp4','video/mp4']],
 ])
+// Only approved filenames on disk can change the playback schedule. Probe once at startup.
+const giftClips = {}
+const giftDurations = {}
+for (const gift of ['egg', 'water', 'bucket', 'pie']) {
+  const url = '/gifts/' + gift + '.mp4'
+  const name = 'videos' + url
+  const path = file(name)
+  if (!existsSync(path)) continue
+  try {
+    if (!lstatSync(path).isFile()) continue
+    const info = JSON.parse(execFileSync('ffprobe', [
+      '-v', 'error', '-protocol_whitelist', 'file', '-f', 'mov', '-select_streams', 'v:0',
+      '-show_entries', 'stream=duration:format=duration', '-of', 'json', path,
+    ], { encoding: 'utf8', timeout: 5000, stdio: ['ignore','pipe','pipe'] }))
+    const video = info.streams?.[0]
+    const duration = Math.round(Number(video?.duration || info.format?.duration) * 1000)
+    if (!video || !Number.isSafeInteger(duration) || duration <= 0) throw Error('invalid video')
+    assets.set(url, [name, 'video/mp4'])
+    giftClips[gift] = { url, duration }
+    giftDurations[gift] = duration
+  } catch {
+    console.warn(name + ' の映像尺を確認できません。ファイルとffprobeを確認してください。')
+  }
+}
+const session = new Rehearsal({ giftDurations })
 const videos = new Map()
 function media(req,res,name) {
   if(!videos.has(name))videos.set(name,readFileSync(file(name)))
   const video=videos.get(name)
-  res.setHeader('Cache-Control','private, max-age=600')
+  res.setHeader('Cache-Control',name.startsWith('videos/gifts/')?'private, no-cache':'private, max-age=600')
   const range=req.headers.range
   res.setHeader('Accept-Ranges','bytes')
   if(!range) {
@@ -115,7 +138,7 @@ function snapshot(mobile){
   session.tick()
   const state=session.snapshot()
   for(const e of [state.current,...state.queue,...state.history])if(e)e.source=e.gift?'ギフト':origins.get(e.id)||'定型応答'
-  return {...state,now:Date.now(),settings,ai,pending:pending.length+Number(!!busy),mobile,sharing:!!share}
+  return {...state,now:Date.now(),settings,ai,giftClips,pending:pending.length+Number(!!busy),mobile,sharing:!!share}
 }
 async function handle(req,res,key) {
   res.setHeader('Cache-Control','no-store')

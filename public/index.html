@@ -30,9 +30,9 @@
  </div>
  <div class="workspace">
   <section class="left">
-   <div class="preview"><video src="/idle.mp4" muted playsinline preload="auto" id="video" aria-label="あいの動作プレビュー"></video><canvas id="fx" aria-hidden="true"></canvas><button id="resume" hidden>タップして再生</button></div>
+   <div class="preview"><video src="/idle.mp4" muted playsinline preload="auto" id="video" aria-label="あいの動作プレビュー"></video><button id="resume" hidden>タップして再生</button></div>
    <div class="vcontrols"><strong><i id="statusdot"></i><span id="mode">停止中</span></strong><span class="space"></span><button id="mute" class="plain" aria-pressed="false">音声オフ</button><button class="plain" id="full" aria-label="映像を全画面表示"><svg><use href="#expand"/></svg></button></div>
-   <p class="note" id="clipNote">過去の映像を使った動作テスト</p>
+   <p class="note" id="clipNote">ローカルで動作確認</p>
   </section>
   <div class="panel">
    <section class="box inputs">
@@ -47,9 +47,9 @@
     <div class="row"><h2><svg><use href="#gift"/></svg>ギフトを試す</h2><span class="sub">テスト送信は無料</span></div>
     <div class="gifts">
      <button data-gift="water"><svg viewBox="0 0 64 58"><path fill="#86c6fa" d="M18 44C14 34 25 26 33 10c5 13 17 20 15 31-2 17-25 19-30 3Z"/><path d="M24 39q0 6 6 8" fill="none" stroke="white" stroke-width="3.8" stroke-linecap="round"/><path fill="#b7e4ff" d="M8 25q-4-5 4-15 11 14 1 17Q10 28 8 25M47 14Q45 11 51 4q9 13-1 12Z"/></svg>水鉄砲<small>映像あり</small></button>
-     <button data-gift="egg"><svg viewBox="0 0 64 58"><path d="M25 8C13 7 9 22 6 33 3 49 17 53 29 51c11-2 24 4 28-9s-8-16-10-23C43 7 37 13 25 8Z" fill="#fff" stroke="#e7c991" stroke-width="1.7"/><circle cx="32" cy="31" r="13" fill="#ffb437"/><path d="M25 30q1-6 6-6" fill="none" stroke="#fff4c4" stroke-width="3" stroke-linecap="round"/></svg>生卵<small>映像＋効果</small></button>
-     <button data-gift="bucket"><svg viewBox="0 0 64 58"><path d="M15 24V20a17 16 0 0 1 34 0v4" fill="none" stroke="#488f8b" stroke-width="3"/><path d="M10 21l6 26q15 9 32 0l6-26Z" fill="#71c7be"/><ellipse cx="32" cy="21" rx="23" ry="6" fill="#c7f4f4" stroke="#429b91" stroke-width="3"/><path fill="none" stroke="#d3f6ed" stroke-linecap="round" stroke-width="3" d="M20 32l2 10"/></svg>バケツの水<small>映像＋効果</small></button>
-     <button data-gift="pie"><svg viewBox="0 0 64 58"><path fill="#d6915a" d="M7 32h50l-6 16q-19 6-38 0Z"/><path fill="#fff" stroke="#edb5bd" stroke-width="1.5" d="M9 30q0-8 9-9 4-10 13-7 9-5 14 6 10 0 10 10-7 8-46 0Z"/><ellipse cx="32" cy="33" rx="26" ry="5" fill="#f8be7a"/><circle cx="33" cy="13" r="7" fill="#ef6c7b"/><path fill="none" stroke="#67965e" stroke-linecap="round" stroke-width="2.5" d="M33 8q2-5 6-5"/></svg>クリームパイ<small>映像＋効果</small></button>
+     <button data-gift="egg"><svg viewBox="0 0 64 58"><path d="M25 8C13 7 9 22 6 33 3 49 17 53 29 51c11-2 24 4 28-9s-8-16-10-23C43 7 37 13 25 8Z" fill="#fff" stroke="#e7c991" stroke-width="1.7"/><circle cx="32" cy="31" r="13" fill="#ffb437"/><path d="M25 30q1-6 6-6" fill="none" stroke="#fff4c4" stroke-width="3" stroke-linecap="round"/></svg>生卵<small>仮の動き</small></button>
+     <button data-gift="bucket"><svg viewBox="0 0 64 58"><path d="M15 24V20a17 16 0 0 1 34 0v4" fill="none" stroke="#488f8b" stroke-width="3"/><path d="M10 21l6 26q15 9 32 0l6-26Z" fill="#71c7be"/><ellipse cx="32" cy="21" rx="23" ry="6" fill="#c7f4f4" stroke="#429b91" stroke-width="3"/><path fill="none" stroke="#d3f6ed" stroke-linecap="round" stroke-width="3" d="M20 32l2 10"/></svg>バケツの水<small>仮の動き</small></button>
+     <button data-gift="pie"><svg viewBox="0 0 64 58"><path fill="#d6915a" d="M7 32h50l-6 16q-19 6-38 0Z"/><path fill="#fff" stroke="#edb5bd" stroke-width="1.5" d="M9 30q0-8 9-9 4-10 13-7 9-5 14 6 10 0 10 10-7 8-46 0Z"/><ellipse cx="32" cy="33" rx="26" ry="5" fill="#f8be7a"/><circle cx="33" cy="13" r="7" fill="#ef6c7b"/><path fill="none" stroke="#67965e" stroke-linecap="round" stroke-width="2.5" d="M33 8q2-5 6-5"/></svg>クリームパイ<small>仮の動き</small></button>
     </div>
    </section>
    <section class="box responses">

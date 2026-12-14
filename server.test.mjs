@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer } from 'node:net'
 
-async function localServer(t) {
+async function localServer(t, cwd = new URL('.', import.meta.url)) {
   const probe = createServer()
   probe.listen(0, '127.0.0.1')
   await once(probe, 'listening')
@@ -13,7 +15,7 @@ async function localServer(t) {
   await new Promise(resolve => probe.close(resolve))
 
   const child = spawn(process.execPath, ['server.mjs'], {
-    cwd: new URL('.', import.meta.url),
+    cwd,
     env: { ...process.env, NO_LOCAL_MODEL: '1', PORT: String(port) },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -24,16 +26,17 @@ async function localServer(t) {
     try { await exit } finally { clearTimeout(force) }
   })
   const base = 'http://127.0.0.1:' + port
-  const ready = once(child.stdout, 'data', { signal: AbortSignal.timeout(6000) })
+  const ready = once(child.stdout, 'data', { signal: AbortSignal.timeout(15000) })
   const line = await Promise.race([ready, exit.then(() => null)])
   assert.ok(line && String(line[0]).includes(base), 'local server did not start')
   return base
 }
 
-test('local rehearsal HTTP interface', { timeout: 20000 }, async t => {
+test('local rehearsal HTTP interface', { timeout: 60000 }, async t => {
   const base = await localServer(t)
   const request = (path, options = {}) => fetch(base + path, {
-    signal: AbortSignal.timeout(3000), redirect: 'error', ...options,
+    // On macOS a cold iCloud file may need to be downloaded on first read.
+    signal: AbortSignal.timeout(15000), redirect: 'error', ...options,
   })
   const control = async (data, expected = 200, headers = {}) => {
     const response = await request('/control', {
@@ -78,11 +81,11 @@ test('local rehearsal HTTP interface', { timeout: 20000 }, async t => {
     }
   })
 
-  await t.test('all preview clips and effect code are served', async () => {
+  await t.test('all preview clips are served without the lens overlay', async () => {
     const page = await (await request('/')).text()
     assert.match(page, /src="\/idle\.mp4"/)
-    assert.match(page, /canvas id="fx"/)
-    assert.equal((await request('/gift-fx.js')).status, 200)
+    assert.doesNotMatch(page, /canvas id="fx"/)
+    assert.equal((await request('/gift-fx.js')).status, 404)
     for (const clip of ['idle', 'glance', 'smile', 'wave', 'surprise']) {
       const r = await request('/' + clip + '.mp4', { headers: { range: 'bytes=0-23' } })
       assert.equal(r.status, 206, clip)
@@ -130,4 +133,44 @@ test('local rehearsal HTTP interface', { timeout: 20000 }, async t => {
     assert.equal(stopped.settings.title, 'リハーサル')
     assert.equal(stopped.sharing, false)
   })
+})
+
+test('only valid dedicated gift clips are listed, scheduled, and served', async t => {
+  if (spawnSync('ffprobe', ['-version']).error?.code === 'ENOENT') {
+    t.skip('ffprobe unavailable')
+    return
+  }
+  // Isolate the simulated approved clip from actual footage and running sessions.
+  const dir = mkdtempSync(join(tmpdir(), 'rehearsal-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const name of ['engine.mjs', 'server.mjs']) {
+    copyFileSync(new URL(name, import.meta.url), join(dir, name))
+  }
+  const clips = join(dir, 'videos', 'gifts')
+  mkdirSync(clips, { recursive: true })
+  const source = new URL('videos/ai-water-reaction.mp4', import.meta.url)
+  copyFileSync(source, join(clips, 'egg.mp4'))
+  writeFileSync(join(clips, 'pie.mp4'), 'invalid file')
+  writeFileSync(join(clips, 'extra.mp4'), 'private')
+  const base = await localServer(t, dir)
+  const request = data => fetch(base + '/control', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
+  }).then(response => response.json())
+  const { giftClips } = await (await fetch(base + '/state')).json()
+  assert.deepEqual(giftClips, { egg: { url: '/gifts/egg.mp4', duration: 10000 } })
+  const part = await fetch(base + giftClips.egg.url, { headers: { range: 'bytes=4-19' } })
+  assert.equal(part.status, 206)
+  assert.equal(part.headers.get('content-type'), 'video/mp4')
+  assert.deepEqual(Buffer.from(await part.arrayBuffer()), readFileSync(source).subarray(4, 20))
+  for (const name of ['extra', 'pie', 'water', 'bucket']) {
+    const res = await fetch(base + '/gifts/' + name + '.mp4')
+    assert.equal(res.status, 404)
+    await res.text()
+  }
+  await request({ op: 'start' })
+  const active = await request({ op: 'gift', gift: 'egg', duration: 1, url: '/fake.mp4' })
+  assert.equal(active.current.duration, 10000)
+  assert.deepEqual(active.giftClips, giftClips)
+  const queued = await request({ op: 'gift', gift: 'pie', duration: 1 })
+  assert.equal(queued.queue[0].duration, 5200)
 })

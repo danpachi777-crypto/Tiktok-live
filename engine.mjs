@@ -58,6 +58,7 @@ function giftReply(event) {
 export class Rehearsal {
   #now
   #random
+  #giftDurations = new Map()
   #id = 0
   #running = false
   #current = null
@@ -67,9 +68,13 @@ export class Rehearsal {
   #idleUntil = 0
   #lastCommenter = ''
 
-  constructor({ random = Math.random, now = Date.now } = {}) {
+  constructor({ random = Math.random, now = Date.now, giftDurations = {} } = {}) {
     this.#now = now
     this.#random = random
+    for (const [gift, [, fallback]] of GIFTS) {
+      const ms = giftDurations instanceof Map ? giftDurations.get(gift) : giftDurations?.[gift]
+      this.#giftDurations.set(gift, Number.isSafeInteger(ms) && ms > 0 ? ms : fallback)
+    }
   }
 
   snapshot() {
@@ -126,7 +131,7 @@ export class Rehearsal {
         .some(e => e?.kind === 'comment' && e.name === name)
       event.reply = reply || commentReply(event, returning)
     }
-    event.duration = gift ? GIFTS.get(gift)[1] : Math.min(9500, Math.max(2300, event.reply.length * 155))
+    event.duration = gift ? this.#giftDurations.get(gift) : Math.min(9500, Math.max(2300, event.reply.length * 155))
     this.#queue.splice(index, 0, event)
     this.#arrange()
     if (!this.#current) this.advance()

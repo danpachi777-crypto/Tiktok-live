@@ -89,7 +89,5 @@ input[type=checkbox]{width:17px;height:17px;margin-right:9px;accent-color:var(--
 @media(max-width:520px){.actions .plain:first-child{font-size:0;gap:0;padding:8px}.bar,main{padding-inline:14px}.left{grid-template-columns:90px minmax(0,1fr);gap:3px 8px}.vcontrols{gap:8px}.box{padding:15px 13px}.panel{gap:12px}.workspace{gap:13px}.gifts button{font-size:11px;letter-spacing:-.05em}.gifts small{font-size:10px}.gifts svg{width:42px;height:40px}.gifts{gap:4px}.gifts button{border-radius:10px}.viewer,input{padding-inline:8px}#samples{gap:4px}#samples button{font-size:11px;padding:6px 8px}form#message{gap:5px}.text input::placeholder{font-size:13px}.reply{gap:9px}.note{font-size:10px}.sub{font-size:10px}.heading .sub{font-size:11px}.avatar{flex-basis:30px;height:30px;font-size:15px}.primary{padding:11px;gap:6px}h2{font-size:15px}.vcontrols .plain{font-size:12px}.vcontrols strong{font-size:12px}.heading{gap:4px}h1{font-size:19px}}
 
 .preview{position:relative;isolation:isolate}
-#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #resume{position:absolute;inset:auto 10% 10%;background:#28222ce6;color:#fff;padding:12px;border-radius:10px}
 .preview:fullscreen{background:#191719;display:grid;place-items:center;border-radius:0}
-.preview:fullscreen #fx{width:min(100vw,56.25vh);height:min(177.778vw,100vh);margin:auto}

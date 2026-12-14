@@ -125,3 +125,26 @@ test('moderation precedes trusted server replies, blank replies use fallback', (
   engine.advance()
   assert.doesNotMatch(state().current.reply, /override/)
 })
+
+test('dedicated clips set exact playback times and ignore client durations', () => {
+  let now = 0
+  const giftDurations = { egg: 7042, pie: 8025, bucket: -1 }
+  const session = new Rehearsal({ giftDurations, now: () => now })
+  giftDurations.egg = 1
+  session.start()
+  for (const gift of ['egg', 'egg', 'pie', 'water', 'bucket']) {
+    assert.ok(session.push({ kind: 'gift', gift, duration: 1, url: '/fake.mp4' }))
+  }
+  assert.equal(session.snapshot().current.count, 2)
+  for (const [gift, duration] of [['egg', 7042], ['pie', 8025], ['water', 10000], ['bucket', 6000]]) {
+    const active = session.snapshot().current
+    assert.equal(active.gift, gift)
+    assert.equal(active.duration, duration)
+    now += duration - 1
+    session.tick()
+    assert.equal(session.snapshot().current.id, active.id)
+    now++
+    session.tick()
+  }
+  assert.equal(session.snapshot().current, null)
+})
