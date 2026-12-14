@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Rehearsal, cleanComment } from './engine.mjs'
+import { catalog } from './catalog.mjs'
 
 function fixture() {
   let time = 0
@@ -147,4 +148,57 @@ test('dedicated clips set exact playback times and ignore client durations', () 
     session.tick()
   }
   assert.equal(session.snapshot().current, null)
+})
+
+
+test('all 30 catalog actions queue in order, with 20 first and 10 later picks', () => {
+  const { engine, gift, state, step } = fixture()
+  assert.equal(new Set(catalog.map(g => g.id)).size, 30)
+  assert.equal(catalog.length, 30)
+  assert.deepEqual(catalog.filter(g => g.stage === 1).map(g => g.number),
+    [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 25, 26, 29])
+  assert.equal(catalog.filter(g => g.stage === 2).length, 10)
+  engine.start()
+  for (const [i, g] of catalog.entries()) {
+    assert.equal(g.number, i + 1)
+    assert.match(g.id, /^[a-z][A-Za-z]*$/)
+    assert.ok(g.action && g.label && g.reply && g.repeat)
+    assert.notEqual(g.reply, g.repeat)
+    assert.doesNotMatch(g.reply + g.repeat, /[?？]/)
+    assert.ok(Number.isSafeInteger(g.duration) && g.duration > 0)
+    assert.ok(gift(g.id))
+  }
+  for (const g of catalog) {
+    const e = state().current
+    assert.equal(e.gift, g.id)
+    assert.equal(e.text, g.label)
+    assert.equal(e.duration, g.duration)
+    assert.equal(e.reply, 'ユウくん、' + g.reply)
+    step(e.duration)
+  }
+  assert.equal(state().current, null)
+  assert.ok(state().idle)
+})
+
+test('group and return callouts keep viewer names, stop forgets previous gifts', () => {
+  const { engine, gift, state } = fixture()
+  const { reply, repeat } = catalog.find(g => g.id === 'rose')
+  engine.start()
+  gift('rose', 'レン')
+  assert.equal(state().current.reply, 'レンくん、' + reply)
+  gift('rose', 'レン')
+  assert.equal(state().current.reply, 'レンくん、' + repeat)
+  gift('rose', 'コウ')
+  assert.equal(state().current.reply, 'レンくん、コウくん、' + repeat)
+  assert.equal(state().current.count, 3)
+  engine.advance()
+  gift('rose', 'コウ')
+  assert.equal(state().current.reply, 'コウくん、' + repeat)
+  engine.advance()
+  gift('rose', 'ハル')
+  assert.equal(state().current.reply, 'ハルくん、' + reply)
+  engine.stop()
+  engine.start()
+  gift('rose', 'コウ')
+  assert.equal(state().current.reply, 'コウくん、' + reply)
 })

@@ -91,3 +91,49 @@ input[type=checkbox]{width:17px;height:17px;margin-right:9px;accent-color:var(--
 .preview{position:relative;isolation:isolate}
 #resume{position:absolute;inset:auto 10% 10%;background:#28222ce6;color:#fff;padding:12px;border-radius:10px}
 .preview:fullscreen{background:#191719;display:grid;place-items:center;border-radius:0}
+.showcases{display:flex;gap:16px;align-items:center}
+#catalog{width:min(740px,96vw);padding:20px 24px}
+#catalog[open]{display:flex;flex-direction:column}
+#phases{display:flex;align-items:center;gap:8px;margin-block:12px}
+#phases button{font-size:13px;padding:7px 13px;border-radius:24px;color:#756e76;background:#f7f5f5}
+#phases button[aria-pressed=true]{color:#a22d49;background:#ffe8ed}
+#clipCount{margin-left:auto}
+.options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;overflow:auto;min-height:110px;padding:3px;overscroll-behavior:contain}
+.options button{background:#fbf8f8;border:1px solid transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;font-size:13px;line-height:1.45;min-height:88px}
+.options button:nth-child(5n+2){background:#f1f7fd}
+.options button:nth-child(5n+3){background:#f2f9f8}
+.options button:nth-child(5n+4){background:#fff4f3}
+.options button:nth-child(5n+5){background:#fff8ec}
+.options button[aria-pressed=true]{border-color:#cc475e;box-shadow:0 0 0 1px #cc475e;background:#fff3f5}
+.options small{font-size:10px;color:var(--sub);font-weight:400}
+.options svg{width:43px;height:43px;margin-bottom:2px}
+#scene{margin-top:12px;border-top:1px solid var(--line);padding:14px 2px 0}
+#sceneStatus{font-size:11px;color:#99576b}
+#scene p{line-height:1.5;margin:5px 0}
+#sceneAction{color:var(--ink)}
+#sceneReply{font-size:12px}
+#scene .primary{margin:0;padding:8px 18px;width:auto;font-size:13px}
+#scene .row:last-child{margin-top:10px}
+#compare{width:min(825px,96vw)}
+.comparison{display:flex;justify-content:center;gap:12px;align-items:start;margin-top:10px}
+.comparison figure{margin:0;flex:1;max-width:35vh;text-align:center}
+.comparison img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:13px}
+.comparison figcaption{font-size:13px;font-weight:600}
+#compare p{text-align:center}
+@media(max-width:650px){
+ #catalog,#compare{padding:14px}
+ .options{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .options button{min-height:78px;font-size:10px}
+ .options svg{width:38px;height:38px}
+ #phases{gap:6px;flex-wrap:wrap}
+ #phases button{font-size:12px;padding:6px 9px}
+ #scene .row:last-child .sub{display:none}
+ #scene .primary{margin-left:auto}
+ #clipCount{font-size:10px}
+ #scene p{font-size:12px}
+ .showcases{gap:9px}
+ .showcases .link{font-size:11px}
+ .comparison{gap:6px}
+ #compare p{font-size:12px;text-align:left}
+}
+@media(max-width:365px){.options{grid-template-columns:repeat(3,minmax(0,1fr))}.showcases{gap:6px}#clipCount{margin:0}}

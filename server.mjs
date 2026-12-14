@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { tmpdir, networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { Rehearsal, cleanComment } from './engine.mjs'
+import { catalog } from './catalog.mjs'
 
 const file = name => fileURLToPath(new URL(name,import.meta.url))
 const port = Number(process.env.PORT || 47831)
@@ -17,17 +18,22 @@ if (ai==='preparing') {
 process.on('exit',()=>rmSync(work,{recursive:true,force:true}))
 for(const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>process.exit(0))
 const settings = { title:'あいの部屋 ｜ AIとおしゃべり', localAI:true }
+// Private local references are never sent to the paired phone or added to the public file list.
+const samples = new Map([['/sample/dry.png',file('.local/dry.png')],['/sample/wet.png',file('.local/wet.png')]])
+const hasSample = [...samples.values()].every(p=>existsSync(p)&&lstatSync(p).isFile())
 const assets = new Map([
   ['/', ['public/index.html','text/html; charset=utf-8']],
   ['/style.css',['public/style.css','text/css; charset=utf-8']],
   ['/app.js',['public/app.js','text/javascript; charset=utf-8']],
+  ['/gift-icons.js',['public/gift-icons.js','text/javascript; charset=utf-8']],
+  ['/catalog.mjs',['catalog.mjs','text/javascript; charset=utf-8']],
   ...['idle','glance','smile','wave','surprise'].map(name=>['/'+name+'.mp4',['videos/'+name+'.mp4','video/mp4']]),
   ['/reaction.mp4',['videos/ai-water-reaction.mp4','video/mp4']],
 ])
 // Only approved filenames on disk can change the playback schedule. Probe once at startup.
 const giftClips = {}
 const giftDurations = {}
-for (const gift of ['egg', 'water', 'bucket', 'pie']) {
+for (const { id: gift } of catalog) {
   const url = '/gifts/' + gift + '.mp4'
   const name = 'videos' + url
   const path = file(name)
@@ -49,10 +55,14 @@ for (const gift of ['egg', 'water', 'bucket', 'pie']) {
   }
 }
 const session = new Rehearsal({ giftDurations })
-const videos = new Map()
+// Cache the small UI assets just like the clips so iCloud eviction cannot stall a live session.
+const resources = new Map()
+function readAsset(name) {
+  if (!resources.has(name)) resources.set(name, readFileSync(file(name)))
+  return resources.get(name)
+}
 function media(req,res,name) {
-  if(!videos.has(name))videos.set(name,readFileSync(file(name)))
-  const video=videos.get(name)
+  const video=readAsset(name)
   res.setHeader('Cache-Control',name.startsWith('videos/gifts/')?'private, no-cache':'private, max-age=600')
   const range=req.headers.range
   res.setHeader('Accept-Ranges','bytes')
@@ -138,7 +148,7 @@ function snapshot(mobile){
   session.tick()
   const state=session.snapshot()
   for(const e of [state.current,...state.queue,...state.history])if(e)e.source=e.gift?'ギフト':origins.get(e.id)||'定型応答'
-  return {...state,now:Date.now(),settings,ai,giftClips,pending:pending.length+Number(!!busy),mobile,sharing:!!share}
+  return {...state,now:Date.now(),settings,ai,giftClips,hasSample:hasSample&&!mobile,pending:pending.length+Number(!!busy),mobile,sharing:!!share}
 }
 async function handle(req,res,key) {
   res.setHeader('Cache-Control','no-store')
@@ -152,11 +162,16 @@ async function handle(req,res,key) {
   if(req.headers.origin && req.headers.origin!=='http://'+host)return fail(403,'別のサイトからは操作できません')
   try {
     const path=req.url.split('?')[0]
+    if(!mobile && hasSample && samples.has(path) && req.method==='GET'){
+      res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+      res.setHeader('Content-Type','image/png')
+      return res.end(readFileSync(samples.get(path)))
+    }
     if(assets.has(path)&&['GET','HEAD'].includes(req.method)){
       const [name,type]=assets.get(path)
       res.setHeader('Content-Type',type)
       if(type==='video/mp4')return media(req,res,name)
-      return res.end(readFileSync(file(name)))
+      return res.end(readAsset(name))
     }
     if(mobile&&req.headers.authorization!=='Bearer '+key)return fail(403,'Macで新しい接続コードを表示してください')
     res.setHeader('Content-Type','application/json; charset=utf-8')

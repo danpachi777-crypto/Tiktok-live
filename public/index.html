@@ -44,13 +44,9 @@
     </form>
     <div id="samples"><button>初見です！</button><button>お部屋かわいいね</button><button>何してるの？</button></div>
     <hr>
-    <div class="row"><h2><svg><use href="#gift"/></svg>ギフトを試す</h2><span class="sub">テスト送信は無料</span></div>
-    <div class="gifts">
-     <button data-gift="water"><svg viewBox="0 0 64 58"><path fill="#86c6fa" d="M18 44C14 34 25 26 33 10c5 13 17 20 15 31-2 17-25 19-30 3Z"/><path d="M24 39q0 6 6 8" fill="none" stroke="white" stroke-width="3.8" stroke-linecap="round"/><path fill="#b7e4ff" d="M8 25q-4-5 4-15 11 14 1 17Q10 28 8 25M47 14Q45 11 51 4q9 13-1 12Z"/></svg>水鉄砲<small>映像あり</small></button>
-     <button data-gift="egg"><svg viewBox="0 0 64 58"><path d="M25 8C13 7 9 22 6 33 3 49 17 53 29 51c11-2 24 4 28-9s-8-16-10-23C43 7 37 13 25 8Z" fill="#fff" stroke="#e7c991" stroke-width="1.7"/><circle cx="32" cy="31" r="13" fill="#ffb437"/><path d="M25 30q1-6 6-6" fill="none" stroke="#fff4c4" stroke-width="3" stroke-linecap="round"/></svg>生卵<small>仮の動き</small></button>
-     <button data-gift="bucket"><svg viewBox="0 0 64 58"><path d="M15 24V20a17 16 0 0 1 34 0v4" fill="none" stroke="#488f8b" stroke-width="3"/><path d="M10 21l6 26q15 9 32 0l6-26Z" fill="#71c7be"/><ellipse cx="32" cy="21" rx="23" ry="6" fill="#c7f4f4" stroke="#429b91" stroke-width="3"/><path fill="none" stroke="#d3f6ed" stroke-linecap="round" stroke-width="3" d="M20 32l2 10"/></svg>バケツの水<small>仮の動き</small></button>
-     <button data-gift="pie"><svg viewBox="0 0 64 58"><path fill="#d6915a" d="M7 32h50l-6 16q-19 6-38 0Z"/><path fill="#fff" stroke="#edb5bd" stroke-width="1.5" d="M9 30q0-8 9-9 4-10 13-7 9-5 14 6 10 0 10 10-7 8-46 0Z"/><ellipse cx="32" cy="33" rx="26" ry="5" fill="#f8be7a"/><circle cx="33" cy="13" r="7" fill="#ef6c7b"/><path fill="none" stroke="#67965e" stroke-linecap="round" stroke-width="2.5" d="M33 8q2-5 6-5"/></svg>クリームパイ<small>仮の動き</small></button>
-    </div>
+    <div class="row"><h2><svg><use href="#gift"/></svg>ギフトを試す</h2>
+     <div class="showcases"><button class="link" id="sample" hidden>水の見本</button><button class="link" id="allGifts">全30種を見る →</button></div></div>
+    <div id="favorites" class="gifts"></div>
    </section>
    <section class="box responses">
     <div class="row"><h2><svg><use href="#activity"/></svg>あいの反応</h2><span class="sub" id="queue">待ち 0 件</span></div>
@@ -62,6 +58,22 @@
  </div>
  <footer>テストの開始・終了はこの画面内だけに反映されます。TikTokでの配信設定・開始・終了はご自身で操作してください。</footer>
 </main>
+<dialog id="catalog" aria-labelledby="catalog-title">
+ <div class="row"><h2 id="catalog-title">ギフト一覧</h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+ <div id="phases"><button data-stage="1" aria-pressed="true">初回 20種</button><button data-stage="2" aria-pressed="false">追加候補 10種</button><span class="sub" id="clipCount"></span></div>
+ <div class="options" id="options"></div>
+ <div id="scene">
+   <div class="row"><b id="sceneName"></b><span id="sceneStatus"></span></div>
+   <p id="sceneAction"></p>
+   <p id="sceneReply"></p>
+   <div class="row"><span class="sub">送信はローカルのみ</span><button class="link" id="seeScene" hidden>水の見本</button><button class="primary" id="sendGift">テスト送信</button></div>
+ </div>
+</dialog>
+<dialog id="compare" aria-labelledby="compare-title">
+ <div class="row"><h2 id="compare-title">水の見本　<span class="sub">静止画</span></h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+ <div class="comparison"><figure><img data-url="/sample/dry.png" alt="あぐら姿でスマホを見るあい"><figcaption>水がかかる前</figcaption></figure><figure><img data-url="/sample/wet.png" alt="濡れた白いTシャツ越しにインナーが見えて驚くあい"><figcaption>水がかかった後</figcaption></figure></div>
+ <p>白い綿の濡れた部分から、くすみピンクのインナーの襟ぐりと肩ひもが見えます。動画用の開始・終了イメージです。</p>
+</dialog>
 <dialog id="settings">
  <div class="row"><h2>配信設定</h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
  <form id="save">

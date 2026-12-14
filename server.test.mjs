@@ -86,6 +86,14 @@ test('local rehearsal HTTP interface', { timeout: 60000 }, async t => {
     assert.match(page, /src="\/idle\.mp4"/)
     assert.doesNotMatch(page, /canvas id="fx"/)
     assert.equal((await request('/gift-fx.js')).status, 404)
+    const icons = await request('/gift-icons.js')
+    assert.equal(icons.status, 200)
+    assert.match(icons.headers.get('content-type'), /javascript/)
+    assert.match(await icons.text(), /export .*giftIcon/)
+    const module = await request('/catalog.mjs')
+    assert.equal(module.status, 200)
+    assert.match(module.headers.get('content-type'), /^text\/javascript/)
+    assert.equal(await module.text(), readFileSync(new URL('catalog.mjs', import.meta.url), 'utf8'))
     for (const clip of ['idle', 'glance', 'smile', 'wave', 'surprise']) {
       const r = await request('/' + clip + '.mp4', { headers: { range: 'bytes=0-23' } })
       assert.equal(r.status, 206, clip)
@@ -143,13 +151,14 @@ test('only valid dedicated gift clips are listed, scheduled, and served', async 
   // Isolate the simulated approved clip from actual footage and running sessions.
   const dir = mkdtempSync(join(tmpdir(), 'rehearsal-test-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const name of ['engine.mjs', 'server.mjs']) {
+  for (const name of ['catalog.mjs', 'engine.mjs', 'server.mjs']) {
     copyFileSync(new URL(name, import.meta.url), join(dir, name))
   }
   const clips = join(dir, 'videos', 'gifts')
   mkdirSync(clips, { recursive: true })
   const source = new URL('videos/ai-water-reaction.mp4', import.meta.url)
   copyFileSync(source, join(clips, 'egg.mp4'))
+  copyFileSync(source, join(clips, 'catEars.mp4'))
   writeFileSync(join(clips, 'pie.mp4'), 'invalid file')
   writeFileSync(join(clips, 'extra.mp4'), 'private')
   const base = await localServer(t, dir)
@@ -157,7 +166,10 @@ test('only valid dedicated gift clips are listed, scheduled, and served', async 
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
   }).then(response => response.json())
   const { giftClips } = await (await fetch(base + '/state')).json()
-  assert.deepEqual(giftClips, { egg: { url: '/gifts/egg.mp4', duration: 10000 } })
+  assert.deepEqual(giftClips, {
+    egg: { url: '/gifts/egg.mp4', duration: 10000 },
+    catEars: { url: '/gifts/catEars.mp4', duration: 10000 },
+  })
   const part = await fetch(base + giftClips.egg.url, { headers: { range: 'bytes=4-19' } })
   assert.equal(part.status, 206)
   assert.equal(part.headers.get('content-type'), 'video/mp4')
@@ -173,4 +185,34 @@ test('only valid dedicated gift clips are listed, scheduled, and served', async 
   assert.deepEqual(active.giftClips, giftClips)
   const queued = await request({ op: 'gift', gift: 'pie', duration: 1 })
   assert.equal(queued.queue[0].duration, 5200)
+  const extras = await request({ op: 'gift', gift: 'catEars' })
+  assert.equal(extras.queue[1].duration, 10000)
+  const candidate = await request({ op: 'gift', gift: 'finale' })
+  assert.equal(candidate.queue[2].text, 'スペシャル')
+})
+
+test('preview requires both local stills and only exposes the two sample paths', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'rehearsal-stills-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const name of ['catalog.mjs', 'engine.mjs', 'server.mjs']) {
+    copyFileSync(new URL(name, import.meta.url), join(dir, name))
+  }
+  mkdirSync(join(dir, '.local'))
+  writeFileSync(join(dir, '.local', 'dry.png'), 'dry')
+  const single = await localServer(t, dir)
+  assert.equal((await (await fetch(single + '/state')).json()).hasSample, false)
+  assert.equal((await fetch(single + '/sample/dry.png')).status, 404)
+  writeFileSync(join(dir, '.local', 'wet.png'), 'wet')
+  writeFileSync(join(dir, '.local', 'other.png'), 'private')
+  const both = await localServer(t, dir)
+  assert.equal((await (await fetch(both + '/state')).json()).hasSample, true)
+  for (const stem of ['dry', 'wet']) {
+    const sample = await fetch(both + '/sample/' + stem + '.png')
+    assert.equal(sample.headers.get('content-type'), 'image/png')
+    assert.equal(sample.headers.get('cross-origin-resource-policy'), 'same-origin')
+    assert.equal(await sample.text(), stem)
+  }
+  assert.equal((await fetch(both + '/.local/wet.png')).status, 404)
+  assert.equal((await fetch(both + '/sample/other.png')).status, 404)
+  assert.equal((await fetch(both + '/sample/wet.png', { headers: { origin: 'https://example.invalid' } })).status, 403)
 })

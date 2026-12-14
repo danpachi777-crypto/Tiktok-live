@@ -1,3 +1,5 @@
+import {catalog} from '/catalog.mjs'
+import {giftIcon} from '/gift-icons.js'
 const $=id=>document.getElementById(id)
 const v=$('video')
 const token=location.hash.slice(1)||sessionStorage.getItem('link')||''
@@ -30,6 +32,66 @@ async function act(op,payload={}){
   try{return await api({op,...payload})}
   catch(err){toast(err.message);return null}
 }
+const byGift=new Map(catalog.map(g=>[g.id,g]))
+let collection=1,focusGift='egg'
+function clipStatus(id){
+  return state?.giftClips?.[id]?'専用動画':id==='water'?'旧試作':'仮の動き'
+}
+function tile(g,quick=false){
+  const b=document.createElement('button')
+  b.type='button'
+  b.dataset[quick?'gift':'pick']=g.id
+  b.innerHTML=giftIcon(g.id)
+  const label=document.createElement('span')
+  label.textContent=g.label
+  const small=document.createElement('small')
+  small.textContent=clipStatus(g.id)
+  b.append(label,small)
+  if(!quick){
+    b.title=g.action
+    b.setAttribute('aria-pressed',String(focusGift===g.id))
+    b.onclick=()=>pick(g.id)
+  }
+  return b
+}
+$('favorites').replaceChildren(...['water','egg','bucket','pie'].map(id=>tile(byGift.get(id),true)))
+function pick(id){
+  focusGift=id
+  const g=byGift.get(id)
+  for (const b of $('options').children)b.setAttribute('aria-pressed',String(b.dataset.pick===id))
+  $('sceneName').textContent=String(g.number).padStart(2,'0')+'　'+g.label
+  $('sceneStatus').textContent=clipStatus(id)
+  $('sceneAction').textContent=g.action
+  $('sceneReply').textContent='「'+g.reply+'」'
+  $('sendGift').disabled=!state?.running
+  $('sendGift').textContent=state?.running?'テスト送信':'テスト開始後に送信できます'
+  $('seeScene').hidden=!state?.hasSample||!['water','bucket','icewater'].includes(id)
+}
+function showOptions(){
+  const items=catalog.filter(g=>g.stage===collection)
+  if(!items.some(g=>g.id===focusGift))focusGift=items[0].id
+  for(const b of document.querySelectorAll('[data-stage]'))b.setAttribute('aria-pressed',String(+b.dataset.stage===collection))
+  $('options').replaceChildren(...items.map(g=>tile(g)))
+  $('options').scrollTop=0
+  pick(focusGift)
+}
+for(const b of document.querySelectorAll('[data-stage]')){
+  b.onclick=()=>{collection=+b.dataset.stage;showOptions()}
+}
+$('allGifts').onclick=()=>{showOptions();$('catalog').showModal()}
+$('sendGift').onclick=async()=>{
+  if(!state?.running)return
+  const sent=await act('gift',{gift:focusGift,name:$('name').value})
+  if(sent)$('catalog').close()
+}
+function compare(){
+  if(!state?.hasSample)return
+  for(const img of $('compare').querySelectorAll('img'))if(!img.getAttribute('src'))img.src=img.dataset.url
+  $('compare').showModal()
+}
+$('sample').onclick=compare
+$('seeScene').onclick=compare
+
 const preview=v.parentElement
 const usesClipSound=name=>name==='reaction'||name.startsWith('/gifts/')
 const footage={
@@ -93,7 +155,8 @@ function play(s){
     switchVideo(dedicated.url,elapsed)
     return
   }
-  const [name,length]=footage[e.gift||'comment']
+  const fallback=['balloon','wind','icewater','confetti','foam','chocolate','snow'].includes(e.gift)?'egg':'comment'
+  const [name,length]=Object.hasOwn(footage,e.gift)?footage[e.gift]:footage[fallback]
   const rate=e.gift==='water'?1:Math.min(1.16,Math.max(.78,length/(e.duration/1000)))
   if(elapsed*rate>=length)switchVideo('glance',0,1,true)
   else switchVideo(name,elapsed*rate,rate)
@@ -159,11 +222,14 @@ function render(s){
   }
   $('elapsed').style.width=(e?Math.min(100,100*(s.now-e.startedAt)/e.duration):0)+'%'
   play(s)
+  $('sample').hidden=!s.hasSample
+  if(!previous||previous.running!==s.running)if($('catalog').open)pick(focusGift)
   if(!previous || JSON.stringify(previous.giftClips)!==JSON.stringify(s.giftClips)){
+    $('clipCount').textContent='専用動画 '+Object.keys(s.giftClips||{}).length+' / '+catalog.length
+    if($('catalog').open)showOptions()
     for(const b of document.querySelectorAll('[data-gift]')){
       const gift=b.dataset.gift
-      const dedicated=s.giftClips?.[gift]
-      b.querySelector('small').textContent=dedicated?'専用動画':gift==='water'?'旧試作':'仮の動き'
+      b.querySelector('small').textContent=clipStatus(gift)
     }
   }
   $('clipNote').textContent=!s.running?'ローカルで動作確認':s.giftClips?.[e?.gift]?e.text+'・専用動画':e?.gift==='water'?'旧試作・水鉄砲 第4版':e?.gift?'仮の動き・専用動画は準備中':e?'表情の映像・口の同期なし':'待機ループ・旧素材の仮編集'

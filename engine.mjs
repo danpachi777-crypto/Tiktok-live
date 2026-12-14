@@ -1,10 +1,7 @@
+import { catalog } from './catalog.mjs'
+
 // Offline rehearsal only. The caller owns the clock and playback.
-const GIFTS = new Map([
-  ['egg', ['生卵', 4600, 'わっ、卵が飛んできた！ 髪についちゃったよ。']],
-  ['water', ['水鉄砲', 10000, '冷たっ！ もう、油断してたよ。']],
-  ['bucket', ['バケツの水', 6000, 'きゃっ、びしょ濡れ！ タオル取ってくるね。']],
-  ['pie', ['クリームパイ', 5200, 'わっ、クリームで前が見えないよ！']],
-])
+const GIFTS = new Map(catalog.map(item => [item.id, item]))
 const IDLE = [
   '片手でスマホをスクロールする', '空いた手で髪を耳にかける',
   'スマホを置いて水を一口飲む', 'あぐらの足を組み替える',
@@ -49,10 +46,11 @@ function commentReply({ name, text }, returning) {
   return who + 'コメントありがとう！ ちゃんと読んでるよ。'
 }
 
-function giftReply(event) {
+function giftReply(event, returning = false) {
   const names = event.name.split('・').filter(n => n !== 'ゲスト')
   const who = names.map(n => n.replace(/(くん|さん)$/, '') + 'くん').join('、')
-  return (who ? who + '、' : '') + GIFTS.get(event.gift)[2]
+  const { reply, repeat } = GIFTS.get(event.gift)
+  return (who ? who + '、' : '') + (event.count > 1 || returning ? repeat : reply)
 }
 
 export class Rehearsal {
@@ -71,7 +69,7 @@ export class Rehearsal {
   constructor({ random = Math.random, now = Date.now, giftDurations = {} } = {}) {
     this.#now = now
     this.#random = random
-    for (const [gift, [, fallback]] of GIFTS) {
+    for (const { id: gift, duration: fallback } of catalog) {
       const ms = giftDurations instanceof Map ? giftDurations.get(gift) : giftDurations?.[gift]
       this.#giftDurations.set(gift, Number.isSafeInteger(ms) && ms > 0 ? ms : fallback)
     }
@@ -107,7 +105,7 @@ export class Rehearsal {
     const comment = kind === 'comment' ? cleanComment(input.name, input.text) : null
     if (kind === 'comment' && !comment) return false
     const name = comment?.name ?? displayName(input.name)
-    const text = comment?.text ?? GIFTS.get(gift)[0]
+    const text = comment?.text ?? GIFTS.get(gift).label
 
     // Gifts precede waiting comments, never the event already playing.
     const firstComment = this.#queue.findIndex(e => e.kind === 'comment')
@@ -123,7 +121,9 @@ export class Rehearsal {
     if (this.#queue.length >= 40) return false
     const event = { id: ++this.#id, kind, name, text, gift, count: 1, startedAt: null }
     if (gift) {
-      event.reply = giftReply(event)
+      const returning = name !== 'ゲスト' && [this.#current, ...this.#history, ...this.#queue]
+        .some(e => e?.gift === gift && e.name.split('・').includes(name))
+      event.reply = giftReply(event, returning)
     } else {
       // Only the server may set reply, never a raw browser payload.
       const reply = typeof input.reply === 'string' ? input.reply.trim() : ''
