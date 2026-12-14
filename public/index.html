@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fcfaf8">
+<title>あいの部屋 ｜ 配信リハーサル</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<body>
+<svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L21 11Q23 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+ <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18.7h2"/></symbol>
+ <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+ <symbol id="gift" viewBox="0 0 24 24"><path d="M4 11v10h16V11M12 7v14"/><rect x="2" y="7" width="20" height="4" rx="1"/><path d="M12 7C11 -1 1 2 7 7m5 0c1-8 11-5 5 0"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4zM8 10h8m-8 4h5"/></symbol>
+ <symbol id="activity" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<header><div class="bar">
+ <div class="brand"><svg viewBox="0 0 36 36" class="mark" aria-hidden="true"><rect width="36" height="36" rx="12" fill="currentColor"/><path d="M8 17v3m5-8v12m5-16v20m5-15v10m5-7v4" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>あいの部屋<span>STUDIO</span></div>
+ <div class="actions"><button class="plain" id="pair"><svg><use href="#phone"/></svg>スマホ接続</button><button class="plain" id="setup"><svg><use href="#tune"/></svg>配信設定</button></div>
+</div></header>
+<main>
+ <div class="heading">
+  <div><h1>配信リハーサル</h1><p class="sub">ローカル専用　<span>·</span>　TikTok 未接続</p></div>
+  <button id="toggle" class="primary" disabled><svg><use href="#play"/></svg><span>テスト開始</span></button>
+ </div>
+ <div class="workspace">
+  <section class="left">
+   <div class="preview"><video src="/reaction.mp4#t=0.01" muted playsinline preload="auto" id="video" aria-label="旧試作のプレビュー"></video></div>
+   <div class="vcontrols"><strong><i id="statusdot"></i><span id="mode">停止中</span></strong><span class="space"></span><button id="mute" class="plain" aria-pressed="false">音声オフ</button><button class="plain" id="full" aria-label="映像を全画面表示"><svg><use href="#expand"/></svg></button></div>
+   <p class="note">旧試作・第4版　／　9:16　／　24 fps</p>
+  </section>
+  <div class="panel">
+   <section class="box inputs">
+    <div class="row"><h2><svg><use href="#chat"/></svg>コメントを試す</h2><span class="sub" id="model">準備中</span></div>
+    <form id="message">
+     <label class="viewer"><span>視聴者</span><input id="name" value="ユウ" aria-label="視聴者名" maxlength="18" autocomplete="off"></label>
+     <label class="text"><input id="comment" required maxlength="180" autocomplete="off" placeholder="テストコメントを入力" aria-label="コメント"></label>
+     <button class="send" id="sendButton" aria-label="コメント送信"><svg><use href="#send"/></svg></button>
+    </form>
+    <div id="samples"><button>初見です！</button><button>お部屋かわいいね</button><button>何してるの？</button></div>
+    <hr>
+    <div class="row"><h2><svg><use href="#gift"/></svg>ギフトを試す</h2><span class="sub">テスト送信は無料</span></div>
+    <div class="gifts">
+     <button data-gift="water"><svg viewBox="0 0 64 58"><path fill="#86c6fa" d="M18 44C14 34 25 26 33 10c5 13 17 20 15 31-2 17-25 19-30 3Z"/><path d="M24 39q0 6 6 8" fill="none" stroke="white" stroke-width="3.8" stroke-linecap="round"/><path fill="#b7e4ff" d="M8 25q-4-5 4-15 11 14 1 17Q10 28 8 25M47 14Q45 11 51 4q9 13-1 12Z"/></svg>水鉄砲<small>映像あり</small></button>
+     <button data-gift="egg"><svg viewBox="0 0 64 58"><path d="M25 8C13 7 9 22 6 33 3 49 17 53 29 51c11-2 24 4 28-9s-8-16-10-23C43 7 37 13 25 8Z" fill="#fff" stroke="#e7c991" stroke-width="1.7"/><circle cx="32" cy="31" r="13" fill="#ffb437"/><path d="M25 30q1-6 6-6" fill="none" stroke="#fff4c4" stroke-width="3" stroke-linecap="round"/></svg>生卵<small>セリフのみ</small></button>
+     <button data-gift="bucket"><svg viewBox="0 0 64 58"><path d="M15 24V20a17 16 0 0 1 34 0v4" fill="none" stroke="#488f8b" stroke-width="3"/><path d="M10 21l6 26q15 9 32 0l6-26Z" fill="#71c7be"/><ellipse cx="32" cy="21" rx="23" ry="6" fill="#c7f4f4" stroke="#429b91" stroke-width="3"/><path fill="none" stroke="#d3f6ed" stroke-linecap="round" stroke-width="3" d="M20 32l2 10"/></svg>バケツの水<small>セリフのみ</small></button>
+     <button data-gift="pie"><svg viewBox="0 0 64 58"><path fill="#d6915a" d="M7 32h50l-6 16q-19 6-38 0Z"/><path fill="#fff" stroke="#edb5bd" stroke-width="1.5" d="M9 30q0-8 9-9 4-10 13-7 9-5 14 6 10 0 10 10-7 8-46 0Z"/><ellipse cx="32" cy="33" rx="26" ry="5" fill="#f8be7a"/><circle cx="33" cy="13" r="7" fill="#ef6c7b"/><path fill="none" stroke="#67965e" stroke-linecap="round" stroke-width="2.5" d="M33 8q2-5 6-5"/></svg>クリームパイ<small>セリフのみ</small></button>
+    </div>
+   </section>
+   <section class="box responses">
+    <div class="row"><h2><svg><use href="#activity"/></svg>あいの反応</h2><span class="sub" id="queue">待ち 0 件</span></div>
+    <div class="reply" aria-live="polite"><span class="avatar">あ</span><div><b id="cue">リハーサルの準備ができました</b><p id="answer">「テスト開始」を押すと、ここで返答を確認できます。</p></div></div>
+    <div class="track"><div id="elapsed"></div></div>
+    <div class="row"><button id="history" class="link">履歴を見る</button><button class="link" id="skip" disabled>次へ進む　→</button></div>
+   </section>
+  </div>
+ </div>
+ <footer>テストの開始・終了はこの画面内だけに反映されます。TikTokでの配信設定・開始・終了はご自身で操作してください。</footer>
+</main>
+<dialog id="settings">
+ <div class="row"><h2>配信設定</h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+ <form id="save">
+  <label>配信タイトルの下書き<input id="title" maxlength="80" required></label>
+  <div class="row"><span class="sub">このテスト中だけ保存</span><button id="copy" type="button" class="link">タイトルをコピー</button></div>
+  <label class="check"><input type="checkbox" id="useAI">Mac内のAIで返答を作る</label>
+  <p>利用できない場合は定型応答に切り替えます。生成サービスへの送信や課金はありません。</p>
+  <div class="manual"><b>本番はご自身で操作</b><p>① 配信ソフトでタイトルと公開設定を確認<br>② 映像・音声を確認して配信開始<br>③ 配信ソフトで配信を終了し、終了表示を確認</p></div>
+  <p>この画面はTikTokと未接続です。タイトルの反映や本番の開始・終了・再開は行いません。</p>
+  <button class="primary">テスト設定を保存</button>
+ </form>
+</dialog>
+<dialog id="log"><div class="row"><h2>待ち列と履歴</h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div><div id="entries"></div></dialog>
+<dialog id="connect">
+ <div class="row"><h2>スマホから操作</h2><button data-close class="plain" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+ <p>同じ信頼できるWi-Fiに接続してください。有効にすると専用リンクを知る人が、最大1時間このテストを操作できます。通信は暗号化されません。</p>
+ <div id="pairing" hidden><img id="qr" alt="スマホ接続用QRコード" hidden><p>接続情報は共有しないでください。</p><input id="url" readonly aria-label="スマホ接続リンク"></div>
+ <button class="primary" id="share">接続を有効にする</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body></html>
